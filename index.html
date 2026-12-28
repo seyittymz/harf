@@ -84,6 +84,8 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 <label class="check"><input type="checkbox" id="peekOn"><span>Cevabı bana göster<small>Çekerken ekranın üstünde, kameranın yanında görürsün. Videoya girmez.</small></span></label>
 <label class="check"><input type="checkbox" id="headset"><span>Kulaklıkla dinliyorum<small>Kapalıysa soru hoparlörden çalar, soru süresince mikrofonun videoda susturulur.</small></span></label>
 <div class="ctl"><span>Sen susunca sıradaki soru</span><output id="silO"></output><input type="range" id="sil" min="0.5" max="3" step="0.1" data-by="0.1"></div>
+<div class="ctl"><span>Mikrofon hassasiyeti</span><input type="range" id="sens" min="0.4" max="2.5" step="0.1" data-by="0.3"></div>
+<small style="margin:-8px 0 16px">Cevabını duymuyorsa artır, sen konuşmadan geçiyorsa azalt.</small>
 <div class="ctl"><span>Çember boyutu</span><input type="range" id="r1" data-k="r" min="300" max="450" data-by="10"></div>
 <div class="ctl"><span>Çember yüksekliği</span><input type="range" id="y1" data-k="y" min="520" max="1200" data-by="20"></div>
 <button data-reset style="width:100%;margin-bottom:16px">Çemberi ortala ve sıfırla</button>
@@ -152,7 +154,7 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 <button class="main" id="render">Videoyu oluştur</button>
 </div>
 <div id="busy" hidden><p style="margin:6px 0">Video kare kare oluşturuluyor. Ekranı kapatma, uygulamadan çıkma.</p><div id="bar"><i></i></div><button id="stop">Durdur</button></div>
-<div id="saved" hidden><button class="main" id="save" style="margin-top:10px">Videoyu kaydet</button><small>Açılan menüden "Videoyu Kaydet"i seç, Fotoğraflar'a düşer.</small></div>
+<div id="saved" hidden><button class="main" id="save" style="margin-top:10px">Videoyu kaydet</button><small id="saveHint">Açılan menüden "Videoyu Kaydet"i seç, Fotoğraflar'a düşer.</small></div>
 <button id="saveRaw" style="width:100%;margin-top:12px">Yazısız çekimi kaydet</button>
 <div id="resMsg" role="status"></div>
 <button id="home" style="width:100%;margin-top:12px">Kelimelere dön</button>
@@ -3596,7 +3598,7 @@ document.querySelectorAll('.ctl input').forEach(e=>{const n=e.parentNode.querySe
   const b=(t,k,w)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.setAttribute('aria-label',n+' '+w);x.onclick=()=>{e.value=+e.value+k*e.dataset.by;e.dispatchEvent(new Event('input'))};return x};
   d.append(b('−',-1,'azalt'),e,b('+',1,'artır'))});
 /* --- ayarlar --- */
-let S={key:'',voice:'',model:'eleven_v3',headset:false,sil:1,flip:true,res:'1080',peek:true,fx:true,fxv:.6,x:540,r:415,y:850,qv:1,words:copy('d')};
+let S={key:'',voice:'',model:'eleven_v3',headset:false,sil:1,sens:1,flip:true,res:'1080',peek:true,fx:true,fxv:.6,x:540,r:415,y:850,qv:1,words:copy('d')};
 try{S={...S,...JSON.parse(localStorage.getItem('harf')||'{}')}}catch{}
 if(!S.v2){if(S.sil===1.4)S.sil=1;S.v2=1}
 const store=()=>{try{localStorage.setItem('harf',JSON.stringify(S))}catch{}};
@@ -3724,6 +3726,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.t
 /* aynı ayarlar hem hazırlıkta hem kamera açıkken kullanılır */
 const optHome=()=>{$('t3').append($('opts'));$('sheet').hidden=true};
 $('optOpen').onclick=()=>{$('sheet').append($('opts'));$('sheet').hidden=false};$('optClose').onclick=optHome;
+$('sens').value=S.sens;$('sens').oninput=()=>{S.sens=+$('sens').value;store()};
 $('peekOn').checked=S.peek;$('peekOn').onchange=()=>{S.peek=$('peekOn').checked;store()};
 $('flip').checked=S.flip;$('flip').onchange=()=>{S.flip=$('flip').checked;store();file=null;$('saved').hidden=true;still()};
 $('qv').value=S.qv;$('qv').oninput=()=>{S.qv=+$('qv').value;store()};
@@ -3758,6 +3761,8 @@ async function sound(q){
     await dbPut(k,a.slice(0))}
   const b=await audio().decodeAudioData(a.slice(0));mem.set(k,b);return b;
 }
+/* sorunun sonundaki sessizliği say, cevabı hemen dinlemeye başla */
+const tail=b=>{if(b.end)return b.end;const d=b.getChannelData(0);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));let i=d.length-1;while(i>0&&Math.abs(d[i])<m*.03)i--;return b.end=Math.min(b.duration,i/b.sampleRate+.04)};
 async function prepare(){const L=S.words.filter(w=>w.q.trim());let i=0;for(const w of L){say('ttsMsg',`Hazırlanıyor: ${++i}/${L.length}`);await sound(w.q)}return L}
 $('make').onclick=async()=>{
   audio();if(!S.key||!S.voice)return say('ttsMsg','API anahtarını gir ve bir ses seç.','bad');
@@ -3768,21 +3773,50 @@ $('make').onclick=async()=>{
   $('make').disabled=false;
 };
 
-$('res').addEventListener('change',()=>{if(stream&&!run)camOn($('mic').value).catch(e=>say('shootMsg',camErr(e),'bad'))});
+$('res').addEventListener('change',()=>{S.cam=null;store();if(stream&&!run)camOn($('mic').value).catch(e=>say('shootMsg',camErr(e),'bad'))});
 /* --- kamera --- */
 let stream=null, take=null, lock=null;
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
 const unwake=()=>{lock?.release().catch(()=>{});lock=null};
 const camOff=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null};
+/* Kısa bir deneme kaydı alıp gerçekte kaç kare geldiğine bakar, akıcı olan en yüksek ayarı seçer */
+const touch=matchMedia('(pointer:coarse)').matches;
+const ask=(w,h,min)=>({width:{ideal:w},height:{ideal:h},frameRate:{...(min?{min}:{}),ideal:30}});
+async function trial(){
+  const chunks=[],type=mime(),px=$('cam').videoWidth*$('cam').videoHeight;
+  const rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),videoBitsPerSecond:rate(px)});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);const done=new Promise(r=>{rec.onstop=r;rec.onerror=r});
+  rec.start();await wait(2200);if(rec.state!=='inactive')rec.stop();await done;
+  return (await health({blob:new Blob(chunks,{type:(rec.mimeType||type).split(';')[0]})},.6)).fps||0;
+}
+const rate=px=>px>3e6?40e6:px>1.2e6?18e6:px>6e5?10e6:6e6;
 async function camOn(mic){
+  const all=[[3840,2160],[1920,1080],[1280,720],[960,540]].slice(S.res==='2160'?0:1);
+  if(S.cam&&S.cam.res===S.res&&S.cam.ok){await camOpen(mic,S.cam.w,S.cam.h);if($('cam').videoWidth)return camText(S.cam.fps)}
+  let best=null;const from=Math.min(S.cam&&S.cam.res===S.res?S.cam.from||0:0,all.length-1);
+  for(const [i,[w,h]] of all.entries()){
+    if(i<from)continue;
+    let a=w,b=h;say('setupMsg',`Kamera deneniyor: ${h===2160?'4K':h+'p'}`);await camOpen(mic,a,b);
+    const v=$('cam');if(touch&&innerHeight>innerWidth&&v.videoWidth>v.videoHeight){a=h;b=w;await camOpen(mic,a,b);if(v.videoWidth>v.videoHeight){a=w;b=h}}
+    await wait(500);let fps=0;try{fps=await trial()}catch{fps=stream.getVideoTracks()[0].getSettings().frameRate||0}
+    if(!best||fps>best.fps*1.15)best={w:a,h:b,fps,i};
+    if(fps>=23)break;
+  }
+  if(best.i!==all.length-1||best.fps<23)await camOpen(mic,best.w,best.h);
+  S.cam={res:S.res,w:best.w,h:best.h,fps:best.fps,ok:best.fps>=23,from};store();say('setupMsg','');camText(best.fps);
+}
+function camText(fps){const v=$('cam'),bad=fps<20;
+  $('camInfo').textContent=`Kamera: ${v.videoWidth} × ${v.videoHeight}, saniyede ${Math.round(fps)} kare`+(bad?'. Video takılacak: ışığı artır, diğer uygulamaları kapat, sonra Geri deyip kamerayı yeniden aç.':'');
+  $('camInfo').style.color=bad?'#ffb3b8':''}
+async function camOpen(mic,w,h){
   camOff();
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera burada açılamıyor. Sayfayı https:// ile başlayan adresinden, Safari ile aç.');
-  stream=await navigator.mediaDevices.getUserMedia({
-    video:{facingMode:'user',width:{ideal:S.res==='2160'?3840:1920},height:{ideal:+S.res},frameRate:{ideal:30}},
+  const get=min=>navigator.mediaDevices.getUserMedia({
+    video:{facingMode:'user',...ask(w,h,min)},
     audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(mic?{deviceId:{exact:mic}}:{})}});
+  try{stream=await get(24)}catch(e){if(e.name!=='OverconstrainedError')throw e;stream=await get(0)}
   $('cam').srcObject=stream;await $('cam').play().catch(()=>{});
   const v=$('cam');if(!v.videoWidth)await Promise.race([new Promise(r=>v.addEventListener('loadedmetadata',r,{once:true})),wait(1500)]);
-  const fs=stream.getVideoTracks()[0].getSettings().frameRate;$('camInfo').textContent=`Kameradan gelen: ${v.videoWidth} × ${v.videoHeight}${fs?', saniyede '+Math.round(fs)+' kare':''}`;
   const m=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId);
   $('micL').hidden=m.length<2;$('mic').replaceChildren(...m.map(d=>new Option(d.label||'Mikrofon',d.deviceId)));
   const id=stream.getAudioTracks()[0]?.getSettings().deviceId;if(id)$('mic').value=id;
@@ -3815,8 +3849,11 @@ $('go').onclick=async()=>{
   if(run||!stream)return;optHome();run=1;const ac=audio();wake();say('shootMsg','');live(true);
   /* mikrofon ölçümü ayrı bir ses bağlamında: iPhone kamera açılınca örnekleme hızını değiştirebiliyor */
   const mc=new (window.AudioContext||window.webkitAudioContext)();mc.resume().catch(()=>{});
-  const src=mc.createMediaStreamSource(stream),an=mc.createAnalyser(),mz=mc.createGain();an.fftSize=2048;mz.gain.value=0;src.connect(an);an.connect(mz);mz.connect(mc.destination);
-  const buf=new Float32Array(2048),rms=()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/2048)};
+  const src=mc.createMediaStreamSource(stream),an=mc.createAnalyser(),mz=mc.createGain();an.fftSize=8192;mz.gain.value=0;src.connect(an);an.connect(mz);mz.connect(mc.destination);
+  const buf=new Float32Array(8192),BL=512,bs=BL/mc.sampleRate;
+  /* son sec saniyeyi küçük parçalar halinde ölçer; telefon bir an donsa bile kısa kelime kaçmaz */
+  const levels=sec=>{an.getFloatTimeDomainData(buf);const n=lim(Math.round(sec/bs),1,16),o=[];for(let k=n;k>0;k--){let s=0;for(let j=8192-k*BL,z=j+BL;j<z;j++)s+=buf[j]*buf[j];o.push(Math.sqrt(s/BL))}return o};
+  const rms=()=>{const o=levels(bs*4);return Math.sqrt(o.reduce((a,b)=>a+b*b,0)/o.length)};
   let rec=null,q=null;const octx=$('over').getContext('2d');
   try{
     const ev=[];for(const w of S.words)if(w.q.trim()&&w.a.trim())ev.push({...w,m:'ok',buf:S.key&&S.voice?await sound(w.q):null});
@@ -3826,11 +3863,11 @@ $('go').onclick=async()=>{
     for(let n=3;n;n--){$('count').textContent=n;const s=document.createElement('small');s.textContent='Sessiz dur, oda sesi ölçülüyor';$('count').append(s);
       for(let i=0;i<20&&run>0;i++){await wait(50);noise.push(rms())}}
     $('count').hidden=true;if(run<0)throw 0;
-    noise.sort((a,b)=>a-b);const dead=noise[noise.length-1]===0,nf=noise[Math.floor(noise.length*.3)],thr=Math.max(.003,nf*2.5);
+    noise.sort((a,b)=>a-b);const dead=noise[noise.length-1]===0,nf=noise[Math.floor(noise.length*.2)],thr=Math.max(nf*1.35,Math.min(.02,Math.max(.0025,nf*2.2)/S.sens));
     const pct=v=>Math.max(0,Math.min(100,(20*Math.log10(v+1e-6)+65)/60*100));$('lvl').lastChild.style.left=pct(thr)+'%';
     const hear=t=>{if($('hear').textContent!==t)$('hear').textContent=t};
     const chunks=[],type=mime();
-    rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),videoBitsPerSecond:S.res==='2160'?40e6:18e6,audioBitsPerSecond:192e3});
+    rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),videoBitsPerSecond:rate($('cam').videoWidth*$('cam').videoHeight),audioBitsPerSecond:192e3});
     rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
     const started=new Promise((ok,no)=>{rec.onstart=ok;rec.onerror=e=>no(e.error||Error('Kayıt durdu'))});
     rec.start();await started;
@@ -3840,16 +3877,18 @@ $('go').onclick=async()=>{
       await new Promise(r=>setTimeout(r,25));
       if(run<0)throw 0;
       if(document.hidden)throw Error('Çekim yarıda kaldı, çünkü uygulamadan çıkıldı. Yeniden başla.');
-      const t=now(),dt=t-prev;prev=t;const lv=rms();if(t-bar>.09){bar=t;$('lvl').firstChild.style.width=pct(lv)+'%';$('lvl').className=lv>thr?'on':''}
+      const t=now(),dt=t-prev;prev=t;const lvs=levels(dt),lv=Math.max(...lvs);if(mc.state!=='running')mc.resume().catch(()=>{});if(t-bar>.09){bar=t;$('lvl').firstChild.style.width=pct(lv)+'%';$('lvl').className=lv>thr?'on':''}
       if(next!=null&&t>=next){
         if(++i>=ev.length)break;
-        e=ev[i];next=null;skip=false;heard=last=loud=peak=0;e.qs=t;e.qe=t+(e.buf?e.buf.duration:.8);
+        e=ev[i];next=null;skip=false;heard=last=loud=peak=0;e.qs=t;e.qe=t+(e.buf?tail(e.buf)+Math.min(.3,ac.outputLatency||0):.8);
         if(e.buf){q=ac.createBufferSource();q.buffer=e.buf;q.connect(ac.destination);q.start()}
         hear('Soru okunuyor');if(S.peek){const m=document.createElement('small');m.textContent='yalnızca sen görüyorsun';$('peek').replaceChildren(e.a,m);$('peek').hidden=false}$('liveT').textContent=`${e.l}  (${i+1}/${ev.length})`;
-      }else if(e&&next==null&&t>e.qe+(S.headset?.05:.3)){
+      }else if(e&&next==null&&t>e.qe+(S.headset?.03:.12)){
         /* konuşma başladıktan sonra susma, kendi sesinin yüksekliğine göre ölçülür */
-        if(lv>(heard?Math.max(.002,nf*1.7,peak*.12):thr)){loud+=dt;last=t;peak=Math.max(peak,lv);if(loud>.12)heard=1}else if(!heard&&t-last>.25)loud=0;
-        hear(dead?'Mikrofon sesi ölçülemiyor. Her soruda 5 saniye beklenecek.':heard?'Seni duydum, susunca geçecek':'Cevabını bekliyorum');
+        const start=!S.headset&&t<e.qe+.35?thr*2.5:thr;
+        lvs.forEach((v,k)=>{const at=t-(lvs.length-1-k)*bs;
+          if(v>(heard?Math.max(.0018,nf*1.6,peak*.12):start)){loud+=bs;last=at;peak=Math.max(peak,v);if(loud>.07)heard=1}else if(!heard&&at-last>.2)loud=0});
+        hear(dead?'Mikrofon sesi ölçülemiyor. Her soruda 5 saniye beklenecek.':heard?'Seni duydum, susunca geçecek':t>e.qe+7?'Seni duyamadım. Biraz daha yüksek söyle ya da ekrana dokun':'Cevabını bekliyorum');
         if(dead&&t>e.qe+5){heard=1;last=t-S.sil}
         if(skip){e.ae=t;next=t+1}
         else if(heard&&t-last>=S.sil){e.ae=last+.1;next=t}
@@ -3905,7 +3944,9 @@ function openResult(){
   shown=Math.min(take.len-.1,take.ev[0].ae+.5);raw.src=take.url;raw.load();
   say('resMsg','Harfleri işaretle, sonra videoyu oluştur.');
   if(!old){const T=take;health(T).then(h=>{if(T!==take)return;T.health=h;
-    $('hp').textContent=`Çekim: ${h.w} × ${h.h}, saniyede ${Math.round(h.fps)} kare, ${h.gaps?h.gaps+' yerde takılma var':'takılma yok'}`}).catch(()=>{})}
+    /* gerçek çekim takıldıysa sonraki sefer bir alt ayardan başla */
+    if(h.fps<20&&S.cam){S.cam.ok=false;S.cam.from=(S.cam.from||0)+1;store()}
+    $('hp').textContent=`Çekim: ${h.w} × ${h.h}, saniyede ${Math.round(h.fps)} kare, ${h.gaps?h.gaps+' yerde takılma var':'takılma yok'}`+(h.fps<20?'. Tekrar çekersen daha hafif bir ayar denenecek.':'')}).catch(()=>{})}
   $('hp').textContent='';
   $('marks').replaceChildren(...take.ev.map(e=>{
     const d=document.createElement('div');d.className='mark';const b=document.createElement('b');b.textContent=`${e.l}  ${e.a}`;
@@ -3920,9 +3961,9 @@ const lib=id=>libs[id]??=new Promise((ok,no)=>{try{const e=document.createElemen
 let old=!('VideoEncoder' in window&&'VideoDecoder' in window);
 async function open(T){await lib('lib-mb');const M=window.Mediabunny;return {M,input:new M.Input({source:new M.BlobSource(T.blob),formats:M.ALL_FORMATS})}}
 /* ham çekimin kendisi takılıyor mu? */
-async function health(T){
+async function health(T,from=0){
   const {M,input}=await open(T),v=await input.getPrimaryVideoTrack(),ts=[];
-  for await(const p of new M.EncodedPacketSink(v).packets(undefined,undefined,{metadataOnly:true}))ts.push(p.timestamp);
+  for await(const p of new M.EncodedPacketSink(v).packets(undefined,undefined,{metadataOnly:true}))if(p.timestamp>=from)ts.push(p.timestamp);
   ts.sort((a,b)=>a-b);let gaps=0;for(let i=1;i<ts.length;i++)if(ts[i]-ts[i-1]>.1)gaps++;
   return {fps:(ts.length-1)/(ts[ts.length-1]-ts[0]),gaps,w:await v.displayWidth,h:await v.displayHeight};
 }
@@ -4013,9 +4054,11 @@ $('play').onclick=()=>playing?halt():play(false);
 $('render').onclick=bake;$('stop').onclick=halt;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){playing.hid=true;halt()}});
 async function give(f){
-  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')say('resMsg','Paylaşma menüsü açılamadı: '+e.message,'bad')}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  /* paylaşma menüsü yalnızca telefonda; açılamazsa dosya indirilir */
+  if(touch&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();say('resMsg',`${f.name} indirildi, İndirilenler klasörüne bak.`,'ok');setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
 }
+if(!touch)$('saveHint').textContent='Video bilgisayarına iner.';
 $('save').onclick=()=>file&&give(file);
 $('saveRaw').onclick=()=>take&&give(new File([take.blob],'pasaparola-yazisiz.'+ext(take.blob.type),{type:take.blob.type}));
 let sure=0;
