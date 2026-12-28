@@ -25,6 +25,9 @@ label{display:block;font-size:15px;font-weight:600;margin:0 0 12px}
 label>input:not([type=checkbox]),label>select{margin-top:5px;font-weight:400}
 small{display:block;font-size:14px;color:#4b5365;font-weight:400}
 .wrap{max-width:560px;margin:auto;padding:24px 18px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 14px;font-size:15px;font-weight:600}
+.ctl .step{grid-column:1/-1;display:grid;grid-template-columns:54px 1fr 54px;gap:10px;align-items:center}
+.ctl .step button{padding:0;min-height:50px;font-size:26px;line-height:1}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .check{display:flex;gap:12px;align-items:flex-start}.check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--blue)}
 .msg{border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--soft);color:var(--ink);font-size:15px;overflow-wrap:anywhere}
@@ -36,21 +39,27 @@ small{display:block;font-size:14px;color:#4b5365;font-weight:400}
 <main id="setup">
 <style>
 .hero{background:var(--blue);padding:calc(env(safe-area-inset-top) + 14px) 0 14px;text-align:center;position:relative}
-.hero canvas{width:min(78vw,320px);aspect-ratio:1;display:block;margin:auto}
-.hero h1{position:absolute;inset:env(safe-area-inset-top) 0 0;display:grid;place-content:center;color:#fff;font-size:32px}
+.hero canvas{width:min(56vw,250px);aspect-ratio:1;display:block;margin:auto}
+.hero h1{position:absolute;inset:env(safe-area-inset-top) 0 0;display:grid;place-content:center;color:#fff;font-size:26px}
 .word{display:grid;grid-template-columns:42px 1.25fr 1fr 38px;gap:5px;margin-bottom:8px}
 .word input:first-child:not([type=range]):not([type=checkbox]){text-align:center;font-weight:700;padding:0}
 .word input:not([type=range]):not([type=checkbox]){padding:0 8px}
 .word button{padding:0;min-height:46px}
-section{margin-bottom:34px}
+section{margin-bottom:20px}
+.tabs{position:sticky;top:0;z-index:3;display:flex;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.tabs button{flex:1;min-height:54px;border-radius:0;background:none;padding:0;color:#4b5365;border-bottom:4px solid transparent}
+.tabs [aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+#setup .wrap{padding-bottom:130px}
+.foot{position:fixed;inset:auto 0 0;z-index:4;background:#fff;border-top:1px solid var(--line);padding:10px 18px calc(env(safe-area-inset-bottom) + 10px)}
+.foot>*{max-width:524px;margin-inline:auto}.foot button{display:block}
 textarea{width:100%;font:16px/1.5 inherit;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:5px;font-weight:400;color:inherit;background:#fff;resize:vertical}
 #bulkP p{display:flex;gap:10px;margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}#bulkP b{width:22px}#bulkP{margin-bottom:12px}
 details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;padding:6px 0;margin-bottom:8px}
 </style>
 <div class="hero"><canvas id="hero" width="640" height="640" aria-hidden="true"></canvas><h1>Harf<br>çemberi</h1></div>
+<div class="tabs" role="tablist"><button role="tab" data-tab="t1" aria-selected="true">Kelimeler</button><button role="tab" data-tab="t2" aria-selected="false">Ses</button><button role="tab" data-tab="t3" aria-selected="false">Çekim</button></div>
 <div class="wrap">
-<section>
-<h2>Kelimeler</h2>
+<section id="t1">
 <div class="row" style="margin-bottom:12px"><button data-set="d">Deneme</button><button data-set="1">A–M</button><button data-set="2">N–Z</button></div>
 <div id="words"></div>
 <div class="row"><button id="add">Tek kelime ekle</button><button id="bulkOpen" aria-expanded="false">Toplu ekle</button></div>
@@ -62,8 +71,7 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 </div>
 <div id="wordMsg" role="status"></div>
 </section>
-<section>
-<h2>Soru sesi</h2>
+<section id="t2" hidden>
 <label>ElevenLabs API anahtarı<input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><small>Yalnızca bu telefonda saklanır, ElevenLabs dışında bir yere gönderilmez.</small></label>
 <button id="getVoices" style="width:100%;margin-bottom:12px">Seslerimi getir</button>
 <label id="voiceListL" hidden>Ses seç<select id="voiceList"></select></label>
@@ -72,25 +80,33 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 <button id="make" style="width:100%">Sesleri hazırla ve dinle</button>
 <div id="ttsMsg" role="status"></div>
 </section>
-<section>
-<h2>Çekim ayarı</h2>
-<label>Görüntü kalitesi<select id="res"><option value="1080">Yüksek: 1080p</option><option value="2160">En yüksek: 4K çekim, 1080p video</option></select><small>4K telefonu ısıtabilir. Görüntü takılırsa 1080p seç.</small></label>
+<section id="t3" hidden><div id="opts">
+<label class="check"><input type="checkbox" id="peekOn"><span>Cevabı bana göster<small>Çekerken ekranın üstünde, kameranın yanında görürsün. Videoya girmez.</small></span></label>
 <label class="check"><input type="checkbox" id="headset"><span>Kulaklıkla dinliyorum<small>Kapalıysa soru hoparlörden çalar, soru süresince mikrofonun videoda susturulur.</small></span></label>
-<label>Sen susunca sıradaki soru: <output id="silO"></output><input type="range" id="sil" min="0.5" max="3" step="0.1"></label>
-</section>
-<button class="main" id="toCam">Kamerayı aç</button>
-<div id="setupMsg" role="status"></div>
+<div class="ctl"><span>Sen susunca sıradaki soru</span><output id="silO"></output><input type="range" id="sil" min="0.5" max="3" step="0.1" data-by="0.1"></div>
+<div class="ctl"><span>Çember boyutu</span><input type="range" id="r1" data-k="r" min="300" max="450" data-by="10"></div>
+<div class="ctl"><span>Çember yüksekliği</span><input type="range" id="y1" data-k="y" min="520" max="1200" data-by="20"></div>
+<button data-reset style="width:100%;margin-bottom:16px">Çemberi ortala ve sıfırla</button>
+<label>Görüntü kalitesi<select id="res"><option value="1080">Yüksek: 1080p</option><option value="2160">En yüksek: 4K çekim, 1080p video</option></select><small>4K telefonu ısıtabilir. Görüntü takılırsa 1080p seç.</small></label>
+<label id="micL" hidden>Mikrofon<select id="mic"></select></label>
+</div></section>
 </div>
+<div class="foot"><div id="setupMsg" role="status"></div><button class="main" id="toCam">Kamerayı aç</button></div>
 </main>
 
 <main id="shoot" hidden>
 <style>
 #shoot,#result{background:#000;color:#fff;min-height:100dvh}
-.stage{position:relative;aspect-ratio:9/16;width:min(100vw,calc((100dvh - 150px)*9/16));margin:auto;overflow:hidden;background:#111}
+.stage{touch-action:none;position:relative;aspect-ratio:9/16;width:min(100vw,calc((100dvh - 215px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*9/16));margin:auto;overflow:hidden;background:#111}
 #shoot .stage{margin-top:env(safe-area-inset-top)}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cam{transform:scaleX(-1)}
 #count{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:96px;font-weight:800;text-shadow:0 2px 16px #000}
+#peek{position:absolute;top:2.5%;left:50%;transform:translateX(-50%);max-width:92%;padding:6px 16px;border-radius:12px;background:#000c;color:#ffe07a;font-size:24px;font-weight:800;text-align:center;line-height:1.15}
+#peek small{color:#fff;font-size:13px}
+#sheet{position:fixed;inset:auto 0 0;z-index:9;max-height:56dvh;overflow-y:auto;background:#fff;color:var(--ink);border-radius:20px 20px 0 0;padding:0 18px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 30px #0008}
+#sheet .top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:12px 0;margin-bottom:6px}
+.dark .ctl button{background:#2b2f38}
 #count small{font-size:18px;color:#fff}
 .dark{padding:12px 18px calc(env(safe-area-inset-bottom) + 14px);max-width:560px;margin:auto}
 .dark small{color:#c6cbd6}.dark button:not(.main){background:#2b2f38;color:#fff}
@@ -99,17 +115,15 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 #lvl{position:relative;height:12px;border-radius:6px;background:#2b2f38;overflow:hidden;margin-bottom:6px}#lvl i{display:block;height:100%;width:0;background:#7f8798}#lvl.on i{background:#35c46a}#lvl b{position:absolute;top:0;bottom:0;width:3px;background:#ffc91f}
 .rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff3b46;margin-right:8px}
 </style>
-<div class="stage" id="stage"><video id="cam" playsinline muted autoplay></video><canvas id="over" width="1080" height="1920"></canvas><div id="count" hidden></div></div>
+<div class="stage" id="stage"><video id="cam" playsinline muted autoplay></video><canvas id="over" width="1080" height="1920"></canvas><div id="count" hidden></div><div id="peek" hidden></div></div>
 <div class="dark">
-<div id="ready"><small id="camInfo"></small>
-<label class="sl">Boyut<input type="range" id="r1" data-k="r" min="330" max="450"></label>
-<label class="sl">Yükseklik<input type="range" id="y1" data-k="y" min="600" max="1150"></label>
-<label id="micL" hidden>Mikrofon<select id="mic"></select></label>
-<div class="row"><button id="back1">Geri</button><button class="main" id="go">Çekime başla</button></div>
+<div id="ready"><small id="camInfo"></small><small style="margin-bottom:10px">Çemberi parmağınla sürükle, iki parmakla büyüt ya da küçült.</small>
+<div class="row"><button id="back1" style="flex:.7;padding:0">Geri</button><button id="optOpen" style="padding:0">Ayarlar</button><button class="main" id="go" style="flex:1.6;padding:0">Çekime başla</button></div>
 </div>
 <div id="live" hidden><p class="rec" id="liveT" style="margin:4px 0 10px">Çekiliyor</p><div id="lvl"><i></i><b></b></div><small id="hear" style="margin-bottom:10px"></small><div class="row"><button id="cancel">Vazgeç</button><button id="next">Sıradaki soru</button></div></div>
 <div id="shootMsg" role="status"></div>
 </div>
+<div id="sheet" hidden role="dialog" aria-label="Çekim ayarları"><div class="top"><h2 style="margin:0">Ayarlar</h2><button id="optClose">Tamam</button></div></div>
 </main>
 
 <main id="result" hidden>
@@ -127,9 +141,12 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;
 <div class="dark">
 <div id="edit">
 <div id="marks"></div>
-<label class="sl" style="margin-top:10px">Boyut<input type="range" id="r2" data-k="r" min="330" max="450"></label>
-<label class="sl">Yükseklik<input type="range" id="y2" data-k="y" min="600" max="1150"></label>
-<label class="sl">Soru sesi<input type="range" id="qv" min="0" max="2" step="0.05"></label>
+<small style="margin:10px 0">Çemberi yukarıdaki görüntüde de sürükleyip büyütebilirsin.</small>
+<div class="ctl"><span>Çember boyutu</span><input type="range" id="r2" data-k="r" min="300" max="450" data-by="10"></div>
+<div class="ctl"><span>Çember yüksekliği</span><input type="range" id="y2" data-k="y" min="520" max="1200" data-by="20"></div>
+<div class="ctl"><span>Soru sesi</span><input type="range" id="qv" min="0" max="2" step="0.05" data-by="0.1"></div>
+<label class="check"><input type="checkbox" id="fxOn"><span>Doğru, yanlış ve pas sesi<small>Harfi işaretleyince duyarsın, videoya da eklenir.</small></span></label>
+<div class="ctl" id="fxCtl"><span>Efekt sesi</span><input type="range" id="fxv" min="0.1" max="1.5" step="0.05" data-by="0.1"></div>
 <label class="check" style="margin-top:8px"><input type="checkbox" id="flip"><span>Görüntüyü çevir<small>Arkadaki ya da tişörtündeki yazı ters okunuyorsa değiştir.</small></span></label>
 <div class="row" style="margin:8px 0 10px"><button id="play">Önizle</button><button id="again">Tekrar çek</button></div>
 <button class="main" id="render">Videoyu oluştur</button>
@@ -151,32 +168,55 @@ d:[['A','Parası yetmek','Afford'],['B','Davranmak','Behave'],['C','Şikâyet et
 2:[['N','Komşu','Neighbour'],['O','Apaçık, belli','Obvious'],['P','Sabırlı','Patient'],['Q','Bırakmak, vazgeçmek','Quit'],['R','Pişman olmak','Regret'],['S','İnatçı','Stubborn'],['T','Güvenmek','Trust'],['U','İşe yaramaz','Useless'],['V','Mağdur, kurban','Victim'],['W','Fısıldamak','Whisper'],['X','Röntgen','X-ray'],['Y','Esnemek','Yawn'],['Z','Fermuar','Zipper']]};
 const copy=k=>SETS[k].map(([l,q,a])=>({l,q,a}));
 
+/* kaydırıcıların yanına büyük - ve + düğmeleri */
+document.querySelectorAll('.ctl input').forEach(e=>{const n=e.parentNode.querySelector('span').textContent,d=document.createElement('div');d.className='step';e.setAttribute('aria-label',n);e.before(d);
+  const b=(t,k,w)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.setAttribute('aria-label',n+' '+w);x.onclick=()=>{e.value=+e.value+k*e.dataset.by;e.dispatchEvent(new Event('input'))};return x};
+  d.append(b('−',-1,'azalt'),e,b('+',1,'artır'))});
 /* --- ayarlar --- */
-let S={key:'',voice:'',model:'eleven_v3',headset:false,sil:1,flip:true,res:'1080',r:415,y:850,qv:1,words:copy('d')};
+let S={key:'',voice:'',model:'eleven_v3',headset:false,sil:1,flip:true,res:'1080',peek:true,fx:true,fxv:.6,x:540,r:415,y:850,qv:1,words:copy('d')};
 try{S={...S,...JSON.parse(localStorage.getItem('harf')||'{}')}}catch{}
 if(!S.v2){if(S.sil===1.4)S.sil=1;S.v2=1}
 const store=()=>{try{localStorage.setItem('harf',JSON.stringify(S))}catch{}};
 const say=(id,t,cls='')=>{const e=$(id);e.replaceChildren();if(t){const d=document.createElement('div');d.className='msg '+cls;d.textContent=t;e.append(d)}};
-const show=id=>{for(const x of ['setup','shoot','result'])$(x).hidden=x!==id;scrollTo(0,0)};
+const show=id=>{optHome();for(const x of ['setup','shoot','result'])$(x).hidden=x!==id;scrollTo(0,0)};
 
 /* --- çizim --- */
 const FONT='-apple-system,system-ui,"Segoe UI",sans-serif', COL={ok:'#0b8a3c',no:'#cf2430',pas:'#b85c00'};
 const pop=age=>{const x=Math.min(1,Math.max(0,age/.22));return 1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2)};
-function ring(c,cx,cy,R,res,cur,b=R*.108){
-  c.textAlign='center';c.textBaseline='middle';
-  const one=i=>{const a=-Math.PI/2+i*Math.PI*2/26,L=ABC[i],on=L===cur,m=res[L],r=on?b*1.28:b,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
-    c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=on?'#ffc91f':m?COL[m]:'#1657d9';c.fill();
-    c.lineWidth=b*.09;c.strokeStyle='#fff';c.stroke();
-    c.fillStyle=on?'#12151c':'#fff';c.font=`800 ${r*1.12}px ${FONT}`;c.fillText(L,x,y+r*.05)};
-  for(let i=0;i<26;i++)if(ABC[i]!==cur)one(i);
-  const k=ABC.indexOf(cur);if(cur&&k>=0)one(k);
+const TONE={ok:['#7df0a6','#12a349','#04592a'],no:['#ff9aa0','#dc2836','#7c0a14'],pas:['#ffc27a','#d97400','#7a3b00'],cur:['#fff3b0','#ffc31f','#b87900'],on:['#7fb6ff','#1a62ea','#07308f']};
+const balls=new Map();
+/* her top bir kez çizilip saklanır, çekimde yalnızca kopyalanır */
+function ball(L,tone,r){
+  const R=Math.round(r),k=L+tone+R;let v=balls.get(k);if(v)return v;
+  if(balls.size>400)balls.clear();
+  v=document.createElement('canvas');const n=v.width=v.height=Math.ceil(R*2.9),c=v.getContext('2d'),[hi,mid,lo]=TONE[tone],m=n/2;c.translate(m,m);
+  const disc=(x,y,q,f)=>{c.beginPath();c.arc(x,y,q,0,7);c.fillStyle=f;c.fill()};
+  c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=R*.3;c.shadowOffsetY=R*.17;disc(0,0,R,lo);c.restore();
+  let g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#fff');g.addColorStop(.5,'#cfd8e8');g.addColorStop(1,'#7d8aa3');disc(0,0,R,g);
+  g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,lo);g.addColorStop(1,mid);disc(0,0,R*.9,g);
+  g=c.createRadialGradient(-R*.22,-R*.34,R*.05,0,0,R*.86);g.addColorStop(0,hi);g.addColorStop(.42,mid);g.addColorStop(1,lo);disc(0,0,R*.84,g);
+  g=c.createRadialGradient(0,R*.72,0,0,R*.72,R*.62);g.addColorStop(0,hi+'aa');g.addColorStop(1,hi+'00');disc(0,0,R*.84,g);
+  c.textAlign='center';c.textBaseline='middle';c.font=`800 ${R*1.1}px ${FONT}`;const dark=tone==='cur';
+  c.fillStyle=dark?'rgba(255,255,255,.65)':'rgba(0,0,0,.45)';c.fillText(L,0,R*.11);c.fillStyle=dark?'#2a1c00':'#fff';c.fillText(L,0,R*.05);
+  c.save();c.beginPath();c.arc(0,0,R*.8,0,7);c.clip();g=c.createLinearGradient(0,-R*.8,0,-R*.05);g.addColorStop(0,'rgba(255,255,255,.72)');g.addColorStop(1,'rgba(255,255,255,.04)');
+  c.beginPath();c.ellipse(0,-R*.5,R*.62,R*.36,0,0,7);c.fillStyle=g;c.fill();c.restore();
+  balls.set(k,v);return v;
+}
+/* cur: sıradaki harf, curAge: ne zamandır; turn: rengi yeni değişen harf, para gibi döner */
+function ring(c,cx,cy,R,res,cur,curAge=9,turn=null,turnAge=9){
+  const b=R*.112;
+  const one=i=>{const a=-Math.PI/2+i*Math.PI*2/26,L=ABC[i],on=L===cur;let tone=on?'cur':res[L]||'on',r=on?b*1.3:b,sx=1,k=on?pop(curAge):1;
+    if(L===turn&&turnAge<.4){const q=turnAge/.4;sx=Math.max(.04,Math.abs(Math.cos(q*Math.PI)));if(q<.5)tone='cur';r=b*(1.3-.3*q)}
+    const v=ball(L,tone,b*1.3),z=v.width*r/(b*1.3)*k;c.drawImage(v,cx+Math.cos(a)*R-z*sx/2,cy+Math.sin(a)*R-z/2,z*sx,z)};
+  const top=[cur,turnAge<.4?turn:null];
+  for(let i=0;i<26;i++)if(!top.includes(ABC[i]))one(i);
+  for(const x of top){const i=x?ABC.indexOf(x):-1;if(i>=0)one(i)}
 }
 function wrap(c,t,max){const out=[];let s='';for(const w of t.split(/\s+/)){const n=s?s+' '+w:w;if(s&&c.measureText(n).width>max){out.push(s);s=w}else s=n}out.push(s);return out}
 function card(c,text,top,size,bg,fg,age){
   let L;do{c.font=`700 ${size}px ${FONT}`;L=wrap(c,text,820);size-=4}while((L.length>2||L.some(s=>c.measureText(s).width>840))&&size>30);
   size+=4;const w=Math.max(...L.map(s=>c.measureText(s).width))+76,h=L.length*size*1.18+44,k=pop(age);
-  c.save();c.translate(W/2,top+h/2);c.scale(k,k);c.beginPath();
-  if(c.roundRect)c.roundRect(-w/2,-h/2,w,h,26);else c.rect(-w/2,-h/2,w,h);
+  c.save();c.translate(S.x,top+h/2);c.scale(k,k);const box=y=>{c.beginPath();if(c.roundRect)c.roundRect(-w/2,-h/2+y,w,h,26);else c.rect(-w/2,-h/2+y,w,h)};c.fillStyle='rgba(0,0,0,.38)';box(9);c.fill();box(0);
   c.fillStyle=bg;c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
   L.forEach((s,i)=>c.fillText(s,0,(i-(L.length-1)/2)*size*1.18+2));c.restore();return top+h;
 }
@@ -185,7 +225,7 @@ function overlay(c,ev,t){
   const res={};let cur=null;
   for(const e of ev)if(e.qs!=null&&e.qs<=t){cur=e;if(e.ae!=null&&t>=e.ae)res[e.l]=e.m||'ok'}
   const open=cur&&!res[cur.l];
-  ring(c,W/2,S.y,S.r,res,open?cur.l:null);
+  ring(c,S.x,S.y,S.r,res,open?cur.l:null,cur?t-cur.qs:9,cur&&!open?cur.l:null,cur&&!open?t-cur.ae:9);
   if(!cur)return;
   const top=S.y+S.r+82, b=card(c,cur.q,top,58,'#fff','#12151c',t-cur.qs);
   if(!open){const m=res[cur.l];card(c,m==='pas'?'Pas':cur.a,b+14,58,COL[m],'#fff',t-cur.ae)}
@@ -203,10 +243,11 @@ function words(){
     const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label',w.l+' satırını sil');x.onclick=()=>{S.words.splice(i,1);store();words()};d.append(x);return d}));
   hero();
 }
-function hero(){const c=$('hero').getContext('2d');c.clearRect(0,0,640,640);const r={};for(const w of S.words)r[w.l]='ok';ring(c,320,320,272,r,null)}
+function hero(){const c=$('hero').getContext('2d');c.clearRect(0,0,640,640);const r={};for(const w of S.words)r[w.l]='ok';ring(c,320,320,270,r,null)}
 document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{S.words=copy(b.dataset.set);store();words()});
 $('add').onclick=()=>{const u=S.words.map(w=>w.l);S.words.push({l:[...ABC].find(x=>!u.includes(x))||'A',q:'',a:''});store();words()};
 /* --- toplu ekleme --- */
+let run=0,playing=null;
 let swap=false,parsed=[];
 const TR=t=>/[çğıöşüâîûÇĞİÖŞÜ]/.test(t)||/m[ae]k\b/i.test(t);
 function parse(txt){
@@ -244,7 +285,23 @@ for(const k of ['key','voice','model','res']){$(k).value=S[k];$(k).oninput=$(k).
 $('headset').checked=S.headset;$('headset').onchange=()=>{S.headset=$('headset').checked;store()};
 const silO=()=>$('silO').textContent=S.sil.toFixed(1).replace('.',',')+' saniye';
 $('sil').value=S.sil;$('sil').oninput=()=>{S.sil=+$('sil').value;silO();store()};silO();
-document.querySelectorAll('[data-k]').forEach(e=>{e.value=S[e.dataset.k];e.oninput=()=>{S[e.dataset.k]=+e.value;document.querySelectorAll(`[data-k=${e.dataset.k}]`).forEach(x=>x.value=e.value);store();still()}});
+const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+function geo(o){Object.assign(S,o);S.r=lim(S.r,300,450);S.y=lim(S.y,520,1200);const g=S.r*1.15;S.x=lim(S.x,g,W-g);if(g*2>W)S.x=W/2;
+  document.querySelectorAll('[data-k]').forEach(x=>x.value=S[x.dataset.k]);store();still()}
+document.querySelectorAll('[data-k]').forEach(e=>{e.value=S[e.dataset.k];e.oninput=()=>geo({[e.dataset.k]:+e.value})});
+document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>geo({x:540,y:850,r:415}));
+document.querySelectorAll('.stage').forEach(el=>{const P=new Map();let d0=0,r0=0;
+  const gap=()=>{const [a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+  el.onpointerdown=e=>{if(run||playing)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{el.setPointerCapture(e.pointerId)}catch{}if(P.size===2){d0=gap();r0=S.r}};
+  el.onpointermove=e=>{const q=P.get(e.pointerId);if(!q||run||playing)return;const f=H/el.clientHeight,dx=(e.clientX-q.x)*f,dy=(e.clientY-q.y)*f;q.x=e.clientX;q.y=e.clientY;
+    if(P.size===1)geo({x:S.x+dx,y:S.y+dy});else if(P.size===2&&d0)geo({r:r0*gap()/d0})};
+  el.onpointerup=el.onpointercancel=e=>P.delete(e.pointerId)});
+const tab=id=>{document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===id;b.setAttribute('aria-selected',on);$(b.dataset.tab).hidden=!on})};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+/* aynı ayarlar hem hazırlıkta hem kamera açıkken kullanılır */
+const optHome=()=>{$('t3').append($('opts'));$('sheet').hidden=true};
+$('optOpen').onclick=()=>{$('sheet').append($('opts'));$('sheet').hidden=false};$('optClose').onclick=optHome;
+$('peekOn').checked=S.peek;$('peekOn').onchange=()=>{S.peek=$('peekOn').checked;store()};
 $('flip').checked=S.flip;$('flip').onchange=()=>{S.flip=$('flip').checked;store();file=null;$('saved').hidden=true;still()};
 $('qv').value=S.qv;$('qv').oninput=()=>{S.qv=+$('qv').value;store()};
 words();
@@ -288,8 +345,9 @@ $('make').onclick=async()=>{
   $('make').disabled=false;
 };
 
+$('res').addEventListener('change',()=>{if(stream&&!run)camOn($('mic').value).catch(e=>say('shootMsg',camErr(e),'bad'))});
 /* --- kamera --- */
-let stream=null, take=null, run=0, lock=null;
+let stream=null, take=null, lock=null;
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
 const unwake=()=>{lock?.release().catch(()=>{});lock=null};
 const camOff=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null};
@@ -312,7 +370,7 @@ function idle(){const c=$('over').getContext('2d');c.clearRect(0,0,W,H);overlay(
 function still(){if(!$('shoot').hidden&&!run)idle();if(!$('result').hidden&&take&&!playing)frame(shown)}
 $('toCam').onclick=async()=>{
   audio();const L=S.words.filter(w=>w.q.trim()&&w.a.trim());
-  if(!L.length)return say('setupMsg','En az bir satırda ipucu ve cevap olmalı.','bad');
+  if(!L.length)return tab('t1'),say('setupMsg','En az bir satırda ipucu ve cevap olmalı.','bad');
   if(L.some(w=>!ABC.includes(w.l)||!w.l)||new Set(L.map(w=>w.l)).size<L.length)return say('setupMsg','Her satırda A-Z arası ve birbirinden farklı bir harf olmalı.','bad');
   $('toCam').disabled=true;say('setupMsg','Açılıyor…');
   try{if(S.key&&S.voice)await prepare(),say('ttsMsg','');await camOn();say('setupMsg','');show('shoot');live(false);idle();
@@ -321,7 +379,7 @@ $('toCam').onclick=async()=>{
   $('toCam').disabled=false;
 };
 $('back1').onclick=()=>{camOff();show('setup')};
-const live=on=>{$('live').hidden=!on;$('ready').hidden=on;$('count').hidden=true};
+const live=on=>{$('live').hidden=!on;$('ready').hidden=on;$('count').hidden=$('peek').hidden=true};
 const mime=()=>['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -330,7 +388,7 @@ let skip=false;
 $('next').onclick=()=>skip=true;$('stage').onclick=()=>skip=true;
 $('cancel').onclick=()=>{run=-1};
 $('go').onclick=async()=>{
-  if(run||!stream)return;run=1;const ac=audio();wake();say('shootMsg','');live(true);
+  if(run||!stream)return;optHome();run=1;const ac=audio();wake();say('shootMsg','');live(true);
   /* mikrofon ölçümü ayrı bir ses bağlamında: iPhone kamera açılınca örnekleme hızını değiştirebiliyor */
   const mc=new (window.AudioContext||window.webkitAudioContext)();mc.resume().catch(()=>{});
   const src=mc.createMediaStreamSource(stream),an=mc.createAnalyser(),mz=mc.createGain();an.fftSize=2048;mz.gain.value=0;src.connect(an);an.connect(mz);mz.connect(mc.destination);
@@ -363,7 +421,7 @@ $('go').onclick=async()=>{
         if(++i>=ev.length)break;
         e=ev[i];next=null;skip=false;heard=last=loud=peak=0;e.qs=t;e.qe=t+(e.buf?e.buf.duration:.8);
         if(e.buf){q=ac.createBufferSource();q.buffer=e.buf;q.connect(ac.destination);q.start()}
-        hear('Soru okunuyor');$('liveT').textContent=`${e.l}  (${i+1}/${ev.length})`;
+        hear('Soru okunuyor');if(S.peek){const m=document.createElement('small');m.textContent='yalnızca sen görüyorsun';$('peek').replaceChildren(e.a,m);$('peek').hidden=false}$('liveT').textContent=`${e.l}  (${i+1}/${ev.length})`;
       }else if(e&&next==null&&t>e.qe+(S.headset?.05:.3)){
         /* konuşma başladıktan sonra susma, kendi sesinin yüksekliğine göre ölçülür */
         if(lv>(heard?Math.max(.002,nf*1.7,peak*.12):thr)){loud+=dt;last=t;peak=Math.max(peak,lv);if(loud>.12)heard=1}else if(!heard&&t-last>.25)loud=0;
@@ -374,7 +432,7 @@ $('go').onclick=async()=>{
       }
       octx.clearRect(0,0,W,H);
       /* çekerken cevap gösterilmez, yalnızca sıradaki harf ve ipucu */
-      ring(octx,W/2,S.y,S.r,Object.fromEntries(ev.slice(0,Math.max(0,i)).map(x=>[x.l,'ok'])),e?.l);
+      ring(octx,S.x,S.y,S.r,Object.fromEntries(ev.slice(0,Math.max(0,i)).map(x=>[x.l,'ok'])),e?.l,e?t-e.qs:9);
       if(e)card(octx,e.q,S.y+S.r+82,58,'#fff','#12151c',t-e.qs);
     }
     const len=now();const done=new Promise(r=>rec.onstop=r);rec.stop();await done;
@@ -390,7 +448,23 @@ $('go').onclick=async()=>{
 };
 
 /* --- sonuç --- */
-let shown=0,playing=null,file=null,node=null;
+/* efektler telefonda üretilir: doğru iki yükselen çan, yanlış iki alçak ton, pas tek yumuşak ton */
+const FX={ok:[[880,0,.45,'bell'],[1318.5,.09,.5,'bell']],no:[[196,0,.17,'low'],[147,.17,.32,'low']],pas:[[440,0,.3,'soft']]},fxBuf=new Map();
+function fx(m,out,when){
+  const ac=AC,k=m+ac.sampleRate;let b=fxBuf.get(k);
+  if(!b){const n=ac.sampleRate;b=ac.createBuffer(1,Math.ceil(n*.62),n);const d=b.getChannelData(0);
+    for(const [f,t0,len,kind] of FX[m])for(let i=0;i<len*n;i++){const t=i/n,j=i+Math.round(t0*n);if(j>=d.length)break;const w=2*Math.PI*f*t;
+      const v=kind==='bell'?(Math.sin(w)+.28*Math.sin(2*w)*Math.exp(-t*14)+.12*Math.sin(3.01*w)*Math.exp(-t*22))*Math.exp(-t*8)*.34
+        :kind==='low'?(Math.sin(w)+.5*Math.sin(2*w)+.3*Math.sin(3*w)+.15*Math.sin(5*w))*.3:(Math.sin(w)+.2*Math.sin(2*w))*Math.exp(-t*9)*.4;
+      d[j]+=v*Math.min(1,t/.006)*Math.min(1,(len-t)/.05)}
+    fxBuf.set(k,b)}
+  const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=S.fxv;s.buffer=b;s.connect(g);g.connect(out);s.start(when||0);return s;
+}
+const fxUI=()=>{$('fxOn').checked=S.fx;$('fxCtl').hidden=!S.fx;$('fxv').value=S.fxv};fxUI();
+const stale=()=>{file=null;$('saved').hidden=true};
+$('fxOn').onchange=()=>{S.fx=$('fxOn').checked;fxUI();store();stale()};
+$('fxv').oninput=()=>{S.fxv=+$('fxv').value;store();stale()};
+let shown=0,file=null,node=null;
 const raw=$('raw'),octx=$('out').getContext('2d',{alpha:false});octx.imageSmoothingQuality='high';
 const ext=t=>t.includes('mp4')?'mp4':'webm';
 function frame(t){
@@ -409,7 +483,7 @@ function openResult(){
     const d=document.createElement('div');d.className='mark';const b=document.createElement('b');b.textContent=`${e.l}  ${e.a}`;
     const g=document.createElement('div');g.className='seg';
     for(const [m,n] of [['ok','Doğru'],['no','Yanlış'],['pas','Pas']]){const x=document.createElement('button');x.textContent=n;x.dataset.m=m;x.setAttribute('aria-pressed',e.m===m);
-      x.onclick=()=>{e.m=m;for(const y of g.children)y.setAttribute('aria-pressed',y===x);file=null;$('saved').hidden=true;jump(Math.min(take.len-.1,e.ae+.5))};g.append(x)}
+      x.onclick=()=>{e.m=m;for(const y of g.children)y.setAttribute('aria-pressed',y===x);if(S.fx&&!playing)fx(m,audio().destination);stale();jump(Math.min(take.len-.1,e.ae+.5))};g.append(x)}
     d.append(b,g);return d}));
 }
 async function play(record){
@@ -433,13 +507,14 @@ async function play(record){
       rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);done=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=e=>no(e.error||Error('kayıt hatası'))});
       frame(raw.currentTime);rec.start();
     }
-    let k=0,mute=false,lastT=-1,stuck=performance.now();
+    let k=0,f=0,mute=false,lastT=-1,stuck=performance.now();
     while(!raw.ended){
       await new Promise(requestAnimationFrame);
       if(st.stop)break;
       const t=raw.currentTime;
       if(t!==lastT){lastT=t;stuck=performance.now()}else if(performance.now()-stuck>4000){if(t>T.len-.6)break;throw Error('video ilerlemedi')}
       while(k<T.ev.length&&t>=T.ev[k].qs-.01){const e=T.ev[k++];if(e.buf&&t<e.qs+.5){const s=ac.createBufferSource();s.buffer=e.buf;s.connect(qg);s.start();src.push(s)}}
+      while(f<T.ev.length&&t>=T.ev[f].ae){const e=T.ev[f++];if(S.fx&&t<e.ae+.3)src.push(fx(e.m,bus))}
       /* hoparlörden çalındıysa mikrofona karışan soru susturulur, yerine temiz ses gelir */
       const m=!T.headset&&T.ev.some(e=>e.buf&&t>e.qs-.06&&t<e.qe+.22);
       if(m!==mute){mute=m;mg.gain.setTargetAtTime(m?0:1,ac.currentTime,.012)}
